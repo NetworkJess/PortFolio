@@ -67,6 +67,17 @@ monitoring  python dashboard + ntfy alerts</pre>
          put it at the top of this section and change the date, tag, title and text. -->
 
     <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#dashboard</span></div>
+      <h3>Published the dashboard</h3>
+      <p>The dashboard is now <a href="https://github.com/NetworkJess/homelab-dashboard" target="_blank" rel="noopener">on GitHub</a>
+      under the MIT licence, with a README covering the service registry format, the read-only
+      Proxmox token and a systemd unit. Before pushing I had to make it safe: my real
+      <code>services.json</code> lists the house network, so it stays on the machine and the
+      repo ships an example with made-up addresses instead. Same for the token — the repo
+      has a <code>.env.example</code>, the real file lives at <code>/etc/</code> with mode 600.</p>
+    </article>
+
+    <article class="log-entry">
       <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#portfolio</span></div>
       <h3>Rewrote this site — and took my CV off the internet</h3>
       <p>The old portfolio read like a sales pitch: "bridging infrastructure with business
@@ -98,7 +109,8 @@ monitoring  python dashboard + ntfy alerts</pre>
       My own browser then showed a half-broken mess: it had kept the old script and
       stylesheet and paired them with the new HTML, because the server sent no cache
       headers. Fixed with <code>Cache-Control: no-cache</code> and versioned asset URLs.
-      Full write-up: <a href="dashboard-rebuild.html">notes</a>.</p>
+      Full write-up: <a href="dashboard-rebuild.html">notes</a>
+      &middot; code: <a href="https://github.com/NetworkJess/homelab-dashboard" target="_blank" rel="noopener">homelab-dashboard</a>.</p>
     </article>
 
     <article class="log-entry">
