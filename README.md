@@ -11,7 +11,6 @@ A lightweight, terminal-inspired (TUI / Cyber / Vaporwave) web portfolio enginee
 This repository contains a modular multi-page system design:
 
 * **`index.html`** — Primary control panel featuring system overview, core IT Management competencies, and project deployments.
-* **`cv.html`** — Curriculum Vitae detailing academic standing at SETU Carlow, technical background, and operations history.
 * **`ops-report.html`** — HomeLab SecOps operational write-up covering bare-metal Fujitsu rack topology, Proxmox hypervisor, TrueNAS ZFS storage, and network latency remediation.
 * **`itam-case-study.html`** — Enterprise IT Asset Management (ITAM) and telemetry pipeline case study mapping Snipe-IT and Uptime Kuma to ITIL frameworks.
 
