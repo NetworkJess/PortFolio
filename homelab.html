@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>the homelab // log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <div class="brand">jessica@portfolio<span>:~$</span></div>
+    <nav aria-label="Main">
+      <a href="index.html">// home</a>
+      <a href="homelab.html" aria-current="page">// homelab</a>
+      <a href="dashboard-rebuild.html">// notes</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="prompt">&gt; cat homelab.md</p>
+    <h1>the homelab <span>// where I learn</span></h1>
+    <p class="subtitle">
+      One Proxmox host, a few containers, and a habit of taking things apart to see how they
+      work. This page is the lab's running log: every entry is something that actually
+      happened — built, broken or fixed.
+    </p>
+  </section>
+
+  <section>
+    <h2>The setup</h2>
+<pre>proxmox ve <b>pve-main</b> (one host)
+├─ <i>dev-homelab</i>   infra · tailscale · smb
+├─ <i>hermes-agent</i>  workbench · tooling
+└─ <i>dev-college</i>   college project (later)
+
+storage     shared disk, SMB to desktop
+remote      tailscale (userspace net)
+monitoring  python dashboard + ntfy alerts</pre>
+    <div class="grid">
+      <div class="panel">
+        <span class="k">hypervisor</span>
+        <p>Proxmox VE on a single host. Everything else runs in unprivileged LXC
+        containers — no VMs yet.</p>
+      </div>
+      <div class="panel">
+        <span class="k">why</span>
+        <p>I got into homelabs through enterprise hardware and wanted to understand
+        networking and Linux properly rather than from a textbook. That is what led me
+        back to college for IT Management.</p>
+      </div>
+      <div class="panel accent">
+        <span class="k">rule</span>
+        <p>If I build it, it goes in the log. Especially the parts that went wrong.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="log">
+    <h2>Log &mdash; newest first</h2>
+
+    <!-- To add a new entry: copy one <article class="log-entry">…</article> block,
+         put it at the top of this section and change the date, tag, title and text. -->
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#portfolio</span></div>
+      <h3>Rewrote this site — and took my CV off the internet</h3>
+      <p>The old portfolio read like a sales pitch: "bridging infrastructure with business
+      strategy", enterprise tool names I had never actually run. I did not recognise myself
+      in it. This version says what is true: I am a student, I run a small lab, and I write
+      down what I build.</p>
+      <p>I also found my CV was public in the repo — full address and phone number — and
+      had been the whole time, including in the git history from the first commit. Removed
+      it from the current files and rewrote the history so it is gone from every commit,
+      then force-pushed. Lesson: deleting a file in a new commit does not remove it from a
+      public repo. The old commits stay reachable until the history is rewritten.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#templates</span></div>
+      <h3>First public templates: cyber-tui-templates</h3>
+      <p>Turned the design I keep reaching for — near-black terminal, cyan and magenta,
+      JetBrains Mono, panel borders — into three starters: a single HTML page, a PHP 8 +
+      MySQL app in Docker, and a Next.js 14 App Router app. Built each one, ran it,
+      fixed what broke (the stock PHP image has no <code>mb_strlen</code>), and pushed them
+      with an MIT licence.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#dashboard</span></div>
+      <h3>Rebuilt the dashboard — then broke it for myself with a cache</h3>
+      <p>Replaced the first text-grid dashboard with a page in the house style: summary
+      cards, latency sparklines, 24-hour uptime bars, Proxmox meters and an events table.
+      My own browser then showed a half-broken mess: it had kept the old script and
+      stylesheet and paired them with the new HTML, because the server sent no cache
+      headers. Fixed with <code>Cache-Control: no-cache</code> and versioned asset URLs.
+      Full write-up: <a href="dashboard-rebuild.html">notes</a>.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#alerts</span></div>
+      <h3>Phone alerts with ntfy</h3>
+      <p>A tiny systemd timer on the infra container checks the dashboard's event log and
+      Proxmox guests every 20 seconds and pushes to ntfy when a service goes down, a guest
+      stops, or the host's memory or disk crosses 90%. Tested the failure path on purpose
+      with a fake dead host before trusting it.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#storage</span></div>
+      <h3>Moved work off the boot disks, shared the disk over SMB</h3>
+      <p>Projects had been living next to the OS on small boot disks. Moved everything to
+      one big shared disk: on the workbench it is <code>/projects</code>, and the infra
+      container sees only its <code>homelab/</code> folder as <code>/workspace</code>.
+      Set up Samba there so the same folder opens from my desktop, and split working copies
+      (<code>DevEnv/</code>, safe to break) from what is live (<code>runtime/</code>).</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-14</span><span class="log-tag">#dashboard</span></div>
+      <h3>The first dashboard, and monitoring that actually monitors</h3>
+      <p>Started with a status page: a row per service, checked server-side. Then made it
+      monitor properly: a background sampler every 20 seconds so history builds without a
+      browser open, hourly uptime buckets for a 24-hour percentage, latency sparklines, and
+      an event log that records transitions — down at this time, back after that long.
+      Pulled Proxmox node and guest metrics in with a read-only API token so containers
+      show up without being registered by hand.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-14</span><span class="log-tag">#network</span></div>
+      <h3>Mapped the network and named the unknown hosts</h3>
+      <p>Swept the LAN and found devices nobody had labelled. Two of them named themselves
+      when probed properly: a Xiaomi router from its TLS certificate, and a Xiaomi TV box
+      from its Cast endpoint. A third was the server's iRMC management controller. Lesson:
+      an open port proves almost nothing — the certificate and the API tell you what a
+      thing is.</p>
+    </article>
+
+  </section>
+
+  <footer class="site-footer">
+    <span>jessica@portfolio:~$ <span class="cursor">█</span></span>
+    <span class="links">
+      <a href="index.html">home</a>
+      <a href="https://github.com/NetworkJess" target="_blank" rel="noopener">github</a>
+    </span>
+  </footer>
+
+</div>
+</body>
+</html>

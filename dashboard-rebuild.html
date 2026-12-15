@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>note // rebuilding the homelab dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <div class="brand">jessica@portfolio<span>:~$</span></div>
+    <nav aria-label="Main">
+      <a href="index.html">// home</a>
+      <a href="homelab.html">// homelab</a>
+      <a href="dashboard-rebuild.html" aria-current="page">// notes</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="prompt">&gt; cat notes/dashboard-rebuild.md</p>
+    <h1>rebuilding the dashboard <span>// and the cache bug</span></h1>
+    <p class="subtitle">2026-12-15 &middot; a real one: what the monitoring page was, why I
+    rebuilt it, and how my own browser made it look broken for an hour.</p>
+  </section>
+
+  <section>
+    <h2>What it was</h2>
+    <p>The lab dashboard started as a text-mode screen rendered in the browser: fixed-width
+    characters, box-drawing borders, a magenta phosphor look on near-black. It listed every
+    service with a status glyph, a latency sparkline made of block characters and a 24-hour
+    uptime percentage, plus a Proxmox section and an event table.</p>
+    <p>It worked, but it was a world of its own: a palette used nowhere else, a layout that
+    only made sense at one window width. Meanwhile the rest of my work — the portfolio, the
+    templates — had settled on a different look: cyan and magenta on near-black, panels with
+    cyan left edges, JetBrains Mono, status badges.</p>
+  </section>
+
+  <section>
+    <h2>Why rebuild it</h2>
+    <ul class="log-entry" style="border:0;background:none;padding:0;margin:0">
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">One look across everything I build, instead of a one-off skin for the dashboard.</li>
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Room for more than a status list: summary numbers, real graphs, a proper events view.</li>
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Something I can point at: "this is what I run and this is how it works".</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>What changed</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Part</th><th>Before</th><th>Now</th></tr></thead>
+        <tbody>
+          <tr><td>Layout</td><td>Character grid, one width</td><td>Responsive page: header, summary cards, tables</td></tr>
+          <tr><td>Service list</td><td>Glyphs and block sparklines</td><td>Badges, SVG latency sparkline, 24-hour bar split by the hour, uptime %</td></tr>
+          <tr><td>Proxmox</td><td>Text rows</td><td>CPU / memory / disk meters with bars, node CPU history sparkline, guest table</td></tr>
+          <tr><td>Events</td><td>Plain lines</td><td>Table with up/down badges and outage duration</td></tr>
+          <tr><td>API</td><td>State, latency, uptime %</td><td>Adds hourly availability, average latency, node CPU history</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:1rem;color:var(--text-muted);font-size:.9rem">The server stayed the
+    same shape throughout: Python's standard library only, a background sampler every 20
+    seconds, history kept in a JSON file on the shared disk, Proxmox read with a read-only
+    API token.</p>
+  </section>
+
+  <section>
+    <h2>What broke: the stale cache</h2>
+    <p>I pushed the new page, reloaded, and the site looked destroyed — half the sections
+    empty, unstyled text, panels stacked wrong. The server log told the real story: my
+    browser had requested <code>/</code> and nothing else. It never asked for the CSS or
+    the script.</p>
+    <p>It was holding the <strong>old</strong> <code>app.js</code> and <code>styles.css</code>
+    from the previous design, and pairing them with the new HTML. The new markup had no
+    element the old script expected, so the script failed immediately; the old stylesheet
+    knew none of the new classes. Every request that did happen returned 200 — which is why
+    it looked like a broken site rather than a caching problem.</p>
+    <p><strong>Why it happened:</strong> the static files were served with only a
+    <code>Last-Modified</code> header and no cache policy, so the browser was free to keep
+    using its copy.</p>
+    <p><strong>The fix:</strong> send <code>Cache-Control: no-cache</code> for static files
+    so the browser always revalidates, and version the asset URLs
+    (<code>styles.css?v=3</code>, <code>app.js?v=3</code>) so an existing cache cannot serve
+    the old file even once. One hard refresh and it was fine.</p>
+<pre><span class="badge badge-note">note</span>
+What I took from it:
+  - a deploy is not done until a browser with an empty cache has loaded it
+  - "200 OK" in the access log does not mean the page worked
+  - if a user sees something broken that I cannot reproduce,
+    check what their client actually requested before touching the code</pre>
+  </section>
+
+  <section>
+    <h2>Where it lives</h2>
+    <p style="color:var(--text-muted);font-size:.9rem">Source and live copy are separate
+    folders on the shared disk (<code>DevEnv/</code> for what I am working on,
+    <code>runtime/</code> for what is deployed). Deploying is an rsync and a service
+    restart, and the dashboard's own history file is excluded so a test run on the
+    workbench cannot overwrite the live data.</p>
+  </section>
+
+  <footer class="site-footer">
+    <span>jessica@portfolio:~$ <span class="cursor">█</span></span>
+    <span class="links">
+      <a href="index.html">home</a>
+      <a href="homelab.html">homelab log</a>
+    </span>
+  </footer>
+
+</div>
+</body>
+</html>
