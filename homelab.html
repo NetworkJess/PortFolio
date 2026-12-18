@@ -36,11 +36,15 @@
 <pre>proxmox ve <b>pve-main</b> (one host)
 ├─ <i>dev-homelab</i>   infra · tailscale · smb
 ├─ <i>hermes-agent</i>  workbench · tooling
-└─ <i>dev-college</i>   college project (later)
+├─ <i>media</i>         jellyfin · *arrs · docker
+└─ <i>dev-college</i>   college project
 
+<b>pi-monitor</b>    the board + alerts (always on, watches the host)
+<b>gamesbox</b>      rack gaming pc · game streaming
 storage     shared disk, SMB to desktop
-remote      tailscale (userspace net)
-monitoring  python dashboard + ntfy alerts</pre>
+remote      tailscale (userspace net) + one tunnel
+watchdog    the router polls the Pi every 5 minutes
+metrics     beszel agents + a read-only sqlite bridge</pre>
     <div class="grid">
       <div class="panel">
         <span class="k">hypervisor</span>
@@ -65,6 +69,111 @@ monitoring  python dashboard + ntfy alerts</pre>
 
     <!-- To add a new entry: copy one <article class="log-entry">…</article> block,
          put it at the top of this section and change the date, tag, title and text. -->
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#publish</span></div>
+      <h3>Published the whole setup, not just the dashboard</h3>
+      <p>The repo used to be a dashboard. Now someone can read it and rebuild the lab: the
+      board sits at the root, and <code>stack/</code> carries the pieces around it — Pi
+      provisioning, the account inventory, Ansible drift/apply, the SMB control panel, alerts,
+      the router watchdog, SMART checks, the metrics agents and the audit log. There is a
+      <a href="https://github.com/NetworkJess/homelab-dashboard/blob/main/docs/INSTALL.md" target="_blank" rel="noopener">fresh-install guide</a>
+      with the values you have to choose and a
+      <a href="https://github.com/NetworkJess/homelab-dashboard/blob/main/docs/GOTCHAS.md" target="_blank" rel="noopener">gotchas file</a>
+      full of things that cost me hours.</p>
+      <p>Making it safe took longer than writing it. My subnet, my domain, the tailnet name and
+      the alert topic all had to become placeholders, and my two public SSH keys had to go —
+      a public key is not a secret, but it identifies me. The one that nearly slipped through:
+      my first pass sanitised by file extension, so two <em>extensionless</em> scripts kept a
+      real internal address. Scanning by content instead of by extension caught it.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#monitoring</span></div>
+      <h3>Moved the monitor off the machine it monitors</h3>
+      <p>When the hypervisor froze, the dashboard froze with it — a monitoring page that dies
+      with its subject is decoration. The board, the alerting and the little status console now
+      run on a Raspberry Pi 3B+ on wired ethernet, which also let me stop worrying about
+      container starts. Every remote check runs on its own thread and is served from cache with
+      an age, so a hung host shows "no answer", not a page that never loads.
+      <a href="monitoring.html">Full write-up &rarr;</a></p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#accounts</span></div>
+      <h3>Accounts became desired state</h3>
+      <p>Two halves: an inventory that asks every host who can log in (uid, groups,
+      <code>sudo -l -U</code>, key counts, last login — read-only, piped over ssh so nothing is
+      installed on the far end), and a playbook that says who <em>should</em> exist. The board
+      shows drift per host and has one button that applies it through a fixed-argument wrapper
+      on a sudoers allowlist, with every run written to an audit log.</p>
+      <p>Two things I got wrong first: one shared user list is wrong, because the same name is a
+      nologin Samba account on one host and an admin on another; and an account created without
+      a password cannot use <code>sudo</code> at all, which needed a passwordless-sudo fragment
+      validated with <code>visudo -cf</code> before it lands.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#samba</span></div>
+      <h3>A control panel for the file server</h3>
+      <p>Shares are now a registry (<code>shares.json</code>) that renders one config file, and
+      the board can create an account, rotate its password, grant a share and revoke it — all
+      through a single wrapper with an enumerated verb list. The bug worth remembering: this
+      Samba build <em>does not expand wildcards in <code>include</code></em>, so
+      <code>shares.d/*.conf</code> loaded nothing and the share was invisible while the config
+      looked correct. One rendered file fixed it.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#watchdog</span></div>
+      <h3>The router watches the Pi</h3>
+      <p>The monitor still cannot report its own death, so something older and dumber does it:
+      a five-minute cron job on the router polls the Pi's health endpoint and pushes once when
+      it goes quiet, once when it returns, with a flag file so it does not nag. Testing meant
+      stopping the dashboard for six minutes on purpose and waiting — the DOWN and the recovery
+      both arrived.</p>
+      <p>OpenWrt notes for future me: there is no SFTP server, so <code>scp</code> fails and you
+      pipe the file through <code>ssh cat</code>; BusyBox <code>crontab</code> silently ignores
+      <code>crontab -</code> from stdin, so you write <code>/etc/crontabs/root</code> directly;
+      and a <code>sed</code> without a <code>^</code> anchor rewrites every mention of the
+      placeholder, including the comment that explains it.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-18</span><span class="log-tag">#metrics</span></div>
+      <h3>Metrics and container logs without Prometheus</h3>
+      <p>I used Prometheus and Grafana in college and did not want them in a house: heavy, and
+      the configuration grows its own weather. So the board reads a small metrics agent per host
+      through a read-only bridge — CPU, memory, disk, network, uptime, plus pending package
+      updates and failed services — and lists containers from the docker host itself. One bridge
+      per docker host, deliberately: a dead host should blank its own panel, not everyone's.</p>
+      <p>And a bug to remember: reusing one SQLite cursor for an outer loop and inner queries
+      returns a single row. The panel showed one host of three until I fetched first.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-17</span><span class="log-tag">#incident</span></div>
+      <h3>The hypervisor froze, and it was the disk</h3>
+      <p>Everything stopped: no SSH, no dashboard, no alerts — which is how I learned that
+      alerting that lives inside the failure reports nothing. The journal had the answer:
+      ATA timeouts on the boot SSD, forty-second commands, I/O errors, then ext4 aborting
+      journals on the container volumes. SMART said the drive was fine — 99% life, no CRC
+      errors — but the SATA link had trained at half speed and the controller had recorded
+      99 unsafe shutdowns.</p>
+      <p>The other finding was worse than the disk: the server's power policy was set to stay
+      <em>off</em> after any interruption, so it never came back by itself.</p>
+    </article>
+
+    <article class="log-entry">
+      <div class="log-head"><span class="log-date">2026-12-16</span><span class="log-tag">#phone</span></div>
+      <h3>A phone app that isn't in any store</h3>
+      <p>The board needed a pocket version: seven fixed actions, no registry editing, its own
+      trimmed page and a bearer token instead of a session. Chrome refused to install it at
+      first because the manifest offered only an SVG icon — it wants raster PNG at 192 and 512.
+      Then the icon would not update after a reinstall, because a WebAPK only refreshes when the
+      icon URL changes; versioning the filenames fixed that. The lesson generalises: with
+      installed web apps, <em>the URL is the cache key</em>.</p>
+    </article>
 
     <article class="log-entry">
       <div class="log-head"><span class="log-date">2026-12-15</span><span class="log-tag">#dashboard</span></div>

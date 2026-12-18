@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>note // a monitor that can't die with its subject</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <div class="brand">jessica@portfolio<span>:~$</span></div>
+    <nav aria-label="Main">
+      <a href="index.html">// home</a>
+      <a href="homelab.html">// homelab</a>
+      <a href="monitoring.html" aria-current="page">// notes</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="prompt">&gt; cat notes/monitoring.md</p>
+    <h1>a monitor that dies <span>// with its subject</span></h1>
+    <p class="subtitle">2026-12-18 &middot; the night the hypervisor froze, why my dashboard told
+    me nothing, and how I made the network report on itself instead.</p>
+  </section>
+
+  <section>
+    <h2>What happened</h2>
+    <p>One evening the Proxmox host stopped answering. No SSH, no web UI, no containers. And
+    nothing on my phone — no alert, no recovery message, nothing at all, for hours. The board
+    I had built to tell me exactly this was running <em>inside</em> the thing that failed, on a
+    container whose disk had just dropped out from under it.</p>
+    <p>The journal, once I could read it, was unambiguous: ATA timeouts on the boot SSD,
+    commands taking forty seconds and timing out, I/O errors, then ext4 aborting journals on the
+    container volumes. SMART had said the drive was healthy — 99&nbsp;% life left, no CRC
+    errors, no reallocated sectors — but the SATA link had trained at half speed and the
+    controller had logged ninety-nine unsafe shutdowns. A monitor inside that box could not have
+    reported it, and would not have known what to say.</p>
+  </section>
+
+  <section>
+    <h2>Why the monitor has to live elsewhere</h2>
+    <p>It sounds obvious written down. In practice the dashboard grew up next to the things it
+    watched because that was convenient: same container as the file share, same token, same
+    backup. Convenience is exactly how a monitor ends up sharing a failure domain with its
+    subject — same power supply, same disk, same kernel panic.</p>
+    <p>So the board moved to a Raspberry Pi 3B+ on wired ethernet: a machine that does nothing
+    else, boots in twenty seconds, and can beep at me when the big box is dead. The threshold
+    I used: <em>if this host disappears, do I still get told?</em> If the answer is no for any
+    single machine, that machine cannot host the monitor.</p>
+  </section>
+
+  <section>
+    <h2>Three layers, each one watching the last</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Layer</th><th>Watches</th><th>If it fails</th></tr></thead>
+        <tbody>
+          <tr>
+            <td>Alerts (Pi, every 20&nbsp;s)</td>
+            <td>Services, Proxmox guests, node memory and disk</td>
+            <td>One push per outage, one per recovery — silence means healthy</td>
+          </tr>
+          <tr>
+            <td>Router watchdog (every 5&nbsp;min)</td>
+            <td>The Pi's health endpoint</td>
+            <td>Pushes DOWN when the Pi goes quiet, "back" when it returns</td>
+          </tr>
+          <tr>
+            <td>External heartbeat (not built)</td>
+            <td>The whole house</td>
+            <td>Would catch a power cut, where the router dies too</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The watchdog is deliberately stupid: a cron job on the router, a <code>curl</code>, a
+    flag file in <code>/tmp</code>, a push on state change. It does not share code, language or
+    runtime with the dashboard, which is the point — the thing I trust to notice a failure should
+    not be the thing most likely to fail. The flag lives in RAM, so a router reboot re-alerts
+    instead of staying quiet on stale state.</p>
+  </section>
+
+  <section>
+    <h2>Making the board honest instead of pretty</h2>
+    <p>The old page made three network calls inside the request, including a Proxmox endpoint
+    that runs <code>smartctl</code> per drive. Against a hung host that is twenty-five seconds
+    of a spinner — the page looked broken at precisely the moment it should have said something
+    useful. Now every remote check runs on its own background thread and the request is served
+    from cache with an age attached; anything older than a threshold is labelled stale, and a
+    host with no answer is reported as <em>no answer</em>, never as its last known state.</p>
+    <p>That distinction matters more than any feature: an "online" card with two-day-old numbers
+    is worse than an empty one, because it is confidently wrong. The same discipline now applies
+    to the per-host metrics, the physical disks and the container lists.</p>
+  </section>
+
+  <section>
+    <h2>What I got wrong, briefly</h2>
+    <ul class="log-entry" style="border:0;background:none;padding:0;margin:0">
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Alerting on "everything is fine" as well as failures, until I learned to ignore my own phone.</li>
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Trusting a service-running flag to mean a service working — the process was up, the API was dead.</li>
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Testing the failure path only after trusting it for a week. Now the test is: stop it on purpose, wait, watch the message arrive.</li>
+      <li style="list-style:none;color:var(--text-muted);font-size:.9rem">Forgetting that a Pi has no clock: after a power cut, timestamps lie until NTP catches up, so alerts carry the wrong time.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Where it stands</h2>
+    <p>Two layers, both tested by breaking them on purpose, and one known hole: a whole-house
+    power cut takes the router with it, so nothing reports until power returns. The fix is a
+    free external heartbeat — the Pi checks in every five minutes, and <em>silence from
+    outside</em> is the alarm. Cheap, and the only signal that survives both machines going
+    dark.</p>
+    <p>The code is in the
+    <a href="https://github.com/NetworkJess/homelab-dashboard" target="_blank" rel="noopener">homelab repo</a>
+    — <code>stack/alerts</code> and <code>stack/router</code>, with the gotchas written down in
+    <code>docs/GOTCHAS.md</code>.</p>
+  </section>
+
+  <footer class="site-footer">
+    <span>jessica@portfolio:~$ <span class="cursor">█</span></span>
+    <span class="links">
+      <a href="homelab.html">log</a>
+      <a href="dashboard-rebuild.html">previous note</a>
+      <a href="https://github.com/NetworkJess" target="_blank" rel="noopener">github</a>
+    </span>
+  </footer>
+
+</div>
+</body>
+</html>

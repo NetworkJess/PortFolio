@@ -46,13 +46,14 @@
       </div>
       <div class="panel">
         <span class="k">building</span>
-        <p>A homelab on Proxmox: containers, a shared disk, remote access, and a small
-        monitoring dashboard I wrote from scratch in Python's standard library.</p>
+        <p>A homelab on Proxmox with its monitoring on a separate Pi, because a dashboard that
+        dies with the host it watches is decoration. Accounts, shares and power are managed from
+        one board written in Python's standard library.</p>
       </div>
       <div class="panel">
         <span class="k">writing down</span>
         <p>Real entries about what I built, what broke and what I changed — collected in the
-        <a href="homelab.html">homelab log</a> and <a href="dashboard-rebuild.html">notes</a>.</p>
+        <a href="homelab.html">homelab log</a> and <a href="monitoring.html">notes</a>.</p>
       </div>
     </div>
   </section>
@@ -90,8 +91,8 @@
     <div class="project">
       <div>
         <div class="name"><a href="https://github.com/NetworkJess/homelab-dashboard" target="_blank" rel="noopener">homelab-dashboard</a></div>
-        <div class="desc">The status dashboard I run on the lab: Python standard library only — service checks every 20 seconds, 24-hour uptime, latency sparklines, Proxmox metrics, an event log, and a page styled from cyber-tui-templates.</div>
-        <div class="stack">Python stdlib · systemd · Proxmox API · HTML/CSS/JS</div>
+        <div class="desc">The whole setup behind my homelab, with a fresh-install guide: a stdlib Python dashboard (service checks, uptime, Proxmox metrics, accounts, per-host metrics, power control) plus the pieces around it — Pi provisioning, Ansible user drift, SMB account control, alerting, a router watchdog and an audit log.</div>
+        <div class="stack">Python stdlib · systemd · Ansible · Samba · IPMI · Docker</div>
       </div>
       <a class="link" href="https://github.com/NetworkJess/homelab-dashboard" target="_blank" rel="noopener">repo &#8599;</a>
     </div>
