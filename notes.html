@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>notes // the homelab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header class="site-header">
+    <div class="brand">jessica@portfolio<span>:~$</span></div>
+    <nav aria-label="Main">
+      <a href="index.html">// home</a>
+      <a href="homelab.html">// homelab</a>
+      <a href="notes.html" aria-current="page">// notes</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <p class="prompt">&gt; ls notes/</p>
+    <h1>notes <span>// written afterwards</span></h1>
+    <p class="subtitle">
+      Longer write-ups of single problems: what it looked like from the outside, what the
+      cause turned out to be, and the change I made so it would not happen twice. The
+      <a href="homelab.html">log</a> is the running list; these are the ones worth more
+      than a paragraph.
+    </p>
+  </section>
+
+  <section>
+    <h2>All notes</h2>
+    <div class="grid">
+
+      <article class="panel accent">
+        <span class="k">2026-12-18 &middot; monitoring</span>
+        <h3 style="font-size:1rem;margin:.5rem 0 .4rem"><a href="monitoring.html">A monitor that dies with its subject</a></h3>
+        <p>The night the hypervisor froze and my dashboard told me nothing — because it was
+        running inside the thing that failed. Why monitoring belongs on its own box, the three
+        layers that watch each other, and how to make a page admit "no answer" instead of
+        showing stale numbers.</p>
+      </article>
+
+      <article class="panel">
+        <span class="k">2026-12-15 &middot; dashboard</span>
+        <h3 style="font-size:1rem;margin:.5rem 0 .4rem"><a href="dashboard-rebuild.html">Rebuilding the dashboard — and the cache bug</a></h3>
+        <p>Replacing a one-off terminal skin with the house style, what changed in the API,
+        and how my own browser made the new page look broken for an hour while every request
+        returned 200.</p>
+      </article>
+
+    </div>
+  </section>
+
+  <section>
+    <h2>How these get written</h2>
+    <p>Something breaks in the lab; I fix it; then I write the cause down while it is still
+    annoying. If a note reads like a tutorial with the mistakes removed, it is not doing its
+    job — the mistakes are the part worth reading.</p>
+  </section>
+
+  <footer class="site-footer">
+    <span>jessica@portfolio:~$ <span class="cursor">█</span></span>
+    <span class="links">
+      <a href="homelab.html">homelab log</a>
+      <a href="https://github.com/NetworkJess" target="_blank" rel="noopener">github</a>
+    </span>
+  </footer>
+
+</div>
+</body>
+</html>
